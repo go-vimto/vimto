@@ -22,6 +22,10 @@ vimto -- go test -run Success -race .
 # Running a test in a userland works.
 vimto -userland busybox -- go test -run Busybox .
 
+# The test binary can't be written elsewhere.
+! vimto -- go test -o test.test .
+stderr '-o on the go command line is not supported'
+
 # The test binary is preserved if a test crashes with a coredump.
 env GOTRACEBACK=crash
 ! vimto -- go test -run Panic .
