@@ -1,3 +1,4 @@
+# Also run with GOARCH set, so the kernel has to match the guest.
 config kernel="${IMAGE}"
 
 # An OCI image is used as the guest's root. The busybox image has no /sbin.

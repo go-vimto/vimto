@@ -79,6 +79,18 @@ func TestExecutable(t *testing.T) {
 	env = append(env, fmt.Sprintf("UID=%d", os.Geteuid()))
 
 	scripttest.Test(t, context.Background(), e, env, "testdata/*.txt")
+
+	// Run the userland tests again in an emulated guest.
+	t.Run("arm64", func(t *testing.T) {
+		if runtime.GOARCH == "arm64" {
+			t.Skip("arm64 is the host's architecture")
+		}
+		if _, err := exec.LookPath("qemu-system-aarch64"); err != nil && os.Getenv("CI") == "" {
+			t.Skip("qemu-system-aarch64 is not installed")
+		}
+
+		scripttest.Test(t, context.Background(), e, append(env, "GOARCH=arm64"), "testdata/userland.txt")
+	})
 }
 
 func TestParseVolume(t *testing.T) {
