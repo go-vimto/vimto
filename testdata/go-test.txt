@@ -19,6 +19,9 @@ exists cover.out
 # Running a test with race enabled works.
 vimto -- go test -run Success -race .
 
+# Running a test in a userland works.
+vimto -userland busybox -- go test -run Busybox .
+
 # The test binary is preserved if a test crashes with a coredump.
 env GOTRACEBACK=crash
 ! vimto -- go test -run Panic .
@@ -43,7 +46,11 @@ func main() {}
 
 package main
 
-import "testing"
+import (
+	"errors"
+	"os"
+	"testing"
+)
 
 func TestSuccess(t *testing.T) {
 	t.Log("Zaphod Beeblebrox is a hoopy frood")
@@ -55,4 +62,14 @@ func TestFailure(t *testing.T) {
 
 func TestPanic(t *testing.T) {
 	panic("oh no!")
+}
+
+func TestBusybox(t *testing.T) {
+	if _, err := os.Stat("/bin/busybox"); err != nil {
+		t.Error("stat /bin/busybox:", err)
+	}
+	// The busybox image has no /sbin.
+	if _, err := os.Stat("/sbin"); !errors.Is(err, os.ErrNotExist) {
+		t.Error("stat /sbin:", err)
+	}
 }

@@ -1,0 +1,15 @@
+config kernel="${IMAGE}"
+
+# An OCI image is used as the guest's root. The busybox image has no /sbin.
+vimto -userland busybox exec -- sh -c 'test -e /bin/busybox && test ! -e /sbin'
+
+# The working directory is mounted into it.
+vimto -userland busybox exec -- cat file
+stdout ^cwd$
+
+# The userland is read from the config.
+config kernel="${IMAGE}" userland="busybox"
+vimto exec -- test ! -e /sbin
+
+-- file --
+cwd
