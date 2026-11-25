@@ -77,6 +77,27 @@ volumes = [{ host = "/host/path", guest = "/guest/path" }]
 If the guest path is omitted, the host path is mapped into the guest verbatim.
 Paths containing a colon are not supported.
 
+Directories are mounted in the guest in a fixed order. A later mount hides
+whatever an earlier one put at the same location:
+
+1. The guest's root: the host's root or the `-userland`, with the kernel image
+   merged over it.
+1. The Git repository and the working directory.
+1. When running `go test`, the directory containing the test binary (typically a
+   subdir of `/tmp`)
+1. Volumes from `.vimto.toml`, followed by `-volume` flags, in the order given.
+
+Keep the following in mind:
+
+- Two or more different host directories cannot be mounted at the same guest
+  path.
+- Specify nested mounts in the correct order so they don't shadow each other.
+- Volumes can be mounted into the repository or the working directory in the
+  guest. Take care not to shadow them by accident.
+- Symlinks are followed by the guest kernel when the directory is mounted, so
+  the result depends on the layout of the guest's root and of the volumes
+  mounted before it.
+
 ## Cross-architecture tests
 
 `vimto` honours the `GOARCH` environment variable and boots a guest of a matching
