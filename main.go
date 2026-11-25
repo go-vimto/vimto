@@ -266,7 +266,6 @@ func execCmd(cfg *config, args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	// Ensure that the repository root is available in the VM.
 	var sharedDirectories []volume
 	addShare := func(sd volume) {
 		if !slices.Contains(sharedDirectories, sd) {
@@ -274,6 +273,7 @@ func execCmd(cfg *config, args []string) error {
 		}
 	}
 
+	// Ensure that the repository root is available in the VM.
 	repo, err := findGitRoot(".")
 	if err != nil {
 		return err
@@ -317,7 +317,8 @@ func execCmd(cfg *config, args []string) error {
 		addShare(volume{wd, wd})
 	}
 
-	// Expose host directories specified by the user.
+	// Shares are mounted in order. The user's go last so that they can be
+	// mounted into the automatic ones.
 	for _, v := range cfg.Volumes {
 		addShare(v)
 	}
