@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"os/exec"
@@ -103,11 +104,23 @@ func TestFindConfigFile(t *testing.T) {
 	qt.Assert(t, qt.Equals(f.Name(), rootCfg))
 }
 
-func TestWriteConfig(t *testing.T) {
-	f, err := os.Create("testdata/default.toml")
+func TestDefaultConfig(t *testing.T) {
+	var have config
+	md, err := toml.DecodeFile("testdata/default.toml", &have)
 	qt.Assert(t, qt.IsNil(err))
-	defer f.Close()
-	qt.Assert(t, qt.IsNil(toml.NewEncoder(f).Encode(defaultConfig)))
+	qt.Assert(t, qt.HasLen(md.Undecoded(), 0))
+	qt.Assert(t, qt.DeepEquals(&have, defaultConfig))
+
+	// Ensure every field in defaultConfig is present in testdata/default.toml.
+	var buf bytes.Buffer
+	qt.Assert(t, qt.IsNil(toml.NewEncoder(&buf).Encode(defaultConfig)))
+
+	var unused config
+	wantMD, err := toml.NewDecoder(&buf).Decode(&unused)
+	qt.Assert(t, qt.IsNil(err))
+	for _, key := range wantMD.Keys() {
+		qt.Assert(t, qt.IsTrue(md.IsDefined(key...)), qt.Commentf("missing key %s", key))
+	}
 }
 
 func TestConfigFlags(t *testing.T) {
