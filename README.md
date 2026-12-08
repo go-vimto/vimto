@@ -36,6 +36,29 @@ Install using the Go toolchain:
 CGO_ENABLED=0 go install github.com/go-vimto/vimto@latest
 ```
 
+### GitHub Actions
+
+In GitHub Actions workflows, use the action directly to install `vimto` and
+QEMU:
+
+```yaml
+- uses: go-vimto/vimto@v0.5.0
+  # Optional inputs:
+  with:
+    # Override the vimto release to install (e.g. v0.5.0 or latest).
+    # Defaults to the action ref.
+    version: v0.5.0
+    # Comma-separated guest architecture(s) to install QEMU for (amd64, arm64).
+    # Defaults to the runner architecture.
+    arch: amd64,arm64
+    # Set to false to skip installing QEMU and configuring /dev/kvm.
+    install_qemu: true
+```
+
+The action installs the release binary (both vX.Y tags and SHA pins are
+supported), installs QEMU for the runner's architecture and configures
+`/dev/kvm` permissions if present.
+
 ## Configuration
 
 `vimto` reads a configuration file `.vimto.toml` in [TOML] format, either from the current directory or from the root of the git repository enclosing the current directory.

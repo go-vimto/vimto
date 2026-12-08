@@ -1,0 +1,45 @@
+# Lints the action's helper scripts and exercises the root action.yml on amd64
+# and arm64 runners.
+name: Action
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run shellcheck
+      run: shellcheck .github/scripts/*.sh
+
+  test:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+        - runner: ubuntu-26.04
+          arch: amd64,arm64
+          qemu: qemu-system-x86_64 qemu-system-aarch64
+        - runner: ubuntu-26.04-arm
+          qemu: qemu-system-aarch64
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: ./
+      with:
+        version: latest
+        arch: ${{ matrix.arch }}
+
+    - name: Verify installed tools
+      run: |
+        which vimto ${{ matrix.qemu }}
+        vimto -help

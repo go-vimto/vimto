@@ -1,0 +1,35 @@
+name: Setup vimto
+description: Install vimto and QEMU for running tests in ephemeral Linux VMs
+
+inputs:
+  version:
+    description: Version of vimto to install (e.g. v0.5.0, or latest). Defaults to the action ref.
+    required: false
+  arch:
+    description: Target guest architecture(s) to install QEMU for (comma-separated, amd64 or arm64). Defaults to the runner architecture.
+    required: false
+  install_qemu:
+    description: Whether to install QEMU and configure /dev/kvm permissions.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Install vimto
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+        ACTION_REPO: ${{ github.action_repository }}
+        RUNNER_OS: ${{ runner.os }}
+        RUNNER_ARCH: ${{ runner.arch }}
+      run: '"$GITHUB_ACTION_PATH/.github/scripts/install-vimto.sh"'
+
+    - name: Install QEMU
+      if: ${{ inputs.install_qemu == 'true' }}
+      shell: bash
+      env:
+        INPUT_ARCH: ${{ inputs.arch }}
+        RUNNER_ARCH: ${{ runner.arch }}
+      run: '"$GITHUB_ACTION_PATH/.github/scripts/install-qemu.sh"'
