@@ -1,6 +1,11 @@
 kernel = ""
 userland = ""
-volumes = []
+volumes = [
+    # Mount relative directory ./mydata at /data in the guest.
+    # { host = "mydata", guest = "/data" },
+    # Host and guest paths are identical.
+    # { host = "/opt" }
+]
 memory = "size=128M"
 smp = "cpus=1"
 user = ""

@@ -2,31 +2,37 @@
 
 ![vimto logo](logo.png "vimto: virtual machine testing orchestrator")
 
-`vimto` is a virtual machine testing orchestrator for the Go toolchain. It allows you to easily run Go unit tests using a specific Linux kernel.
+`vimto` is a virtual machine testing orchestrator for the Go toolchain. It
+allows you to easily run Go unit tests using a specific Linux kernel.
 
+The tests are executed inside an ephemeral VM, with an [execution
+environment](docs/environment.md) which mimics the host.
+
+It's possible to obtain the kernel from an OCI image like the ones maintained at
+[`cilium/ci-kernels`](https://github.com/cilium/ci-kernels):
 ```shell
-# With .vimto.toml in place:
-vimto -- go test .
-# Otherwise:
+vimto -kernel ghcr.io/cilium/ci-kernels:stable -- go test .
+```
+
+Or, from a single binary:
+```shell
 vimto -kernel /path/to/vmlinuz -- go test .
 ```
 
-The tests are executed inside an ephemeral VM, with an [execution environment](docs/environment.md) which mimics the host.
-
-It's possible to obtain the kernel from a container image.
-
-```shell
-vimto -kernel example.org/reg/image:tag -- go test .
-```
-
-Finally, you can also use a path to a directory:
-
+Finally, you can also use a path to a directory if you need to load kernel
+modules inside the guest:
 ```shell
 vimto -kernel /path/to/dir -- go test .
 ```
 
-`vimto` expects the kernel to be at `/boot/vmlinuz` for containers and directories.
-See also [Container format](docs/container.md).
+> Note: `vimto` expects the kernel to be at `/boot/vmlinuz` for containers and
+  directories. See also [Container format](docs/container.md).
+
+Most of vimto's CLI flags can also be kept in a [`.vimto.toml`](#configuration)
+at the root of a Git repository for ease of use:
+```shell
+vimto -- go test .
+```
 
 ## Installation
 
@@ -68,13 +74,26 @@ All available options and their values are in [testdata/default.toml](./testdata
 Relative paths in the configuration file are resolved against the directory
 containing it.
 
+## Cross-architecture tests
+
+`vimto` honours the `GOARCH` environment variable and boots a guest of a matching
+architecture, using emulation if necessary:
+
+```shell
+GOARCH=arm64 vimto -kernel ghcr.io/cilium/ci-kernels:stable -userland alpine -- go test .
+```
+
+This requires the appropriate `qemu-system-*` binary on the host and uses TCG
+instead of KVM, which is significantly slower. The host's binaries can't be
+executed by a foreign-architecture guest, so `-userland` is required.
+
 ## Userland
 
 By default, the guest uses the host's root filesystem. Use `-userland` to use an
 OCI image or a local directory as the guest's root instead:
 
 ```shell
-vimto -userland alpine -- go test .
+vimto -kernel vmlinuz -userland alpine -- go test .
 ```
 
 ## Directory Sharing
@@ -91,7 +110,7 @@ Additional host directories can be shared with the guest using Docker-style
 mappings:
 
 ```shell
-vimto -volume /host/path:/guest/path -- go test .
+vimto -kernel vmlinuz -volume /host/path:/guest/path -- go test .
 ```
 
 Or in `.vimto.toml`:
@@ -123,19 +142,6 @@ Keep the following in mind:
 - Symlinks are followed by the guest kernel when the directory is mounted, so
   the result depends on the layout of the guest's root and of the volumes
   mounted before it.
-
-## Cross-architecture tests
-
-`vimto` honours the `GOARCH` environment variable and boots a guest of a matching
-architecture, using emulation if necessary:
-
-```shell
-GOARCH=arm64 vimto -userland alpine -- go test .
-```
-
-This requires the appropriate `qemu-system-*` binary on the host and uses TCG
-instead of KVM, which is significantly slower. The host's binaries can't be
-executed by a foreign-architecture guest, so `-userland` is required.
 
 ## Currently not supported
 
