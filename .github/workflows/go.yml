@@ -18,7 +18,7 @@ jobs:
       matrix: ${{ steps.filter.outputs.matrix }}
     steps:
     - id: matrix
-      uses: cilium/ci-kernels/matrix@v7.3
+      uses: cilium/ci-kernels/matrix@v7.4
 
     - id: filter
       name: Select newest and oldest kernel
